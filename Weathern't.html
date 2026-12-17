@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CH84</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+25&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue-hi:#2b50c8; --blue-mid:#1a3a9e; --blue-lo:#0e2a7a;
+  --deep:#071a52; --abyss:#030b26;
+  --white:#f5f7ff; --dim:#a9bcf0; --line:rgba(245,247,255,.30); --line-soft:rgba(245,247,255,.15);
+  --amber:#ffb000; --orange:#ff7a1a; --red:#ff4b3e; --crimson:#c81e14;
+  --acid:#7ee081; --info:#7fb2e8; --rain:#9cc0ff;
+  --disp:'Jersey 25',monospace; --osd:'VT323',monospace;
+  --hard:3px 3px 0 var(--deep);
+}
+*{margin:0;padding:0;box-sizing:border-box;border-radius:0}
+html,body{min-height:100%}
+body{
+  font-family:var(--osd);color:var(--white);text-transform:uppercase;letter-spacing:.5px;
+  background:
+    radial-gradient(120% 70% at 50% 108%,rgba(255,122,26,.20) 0%,rgba(255,122,26,0) 55%),
+    linear-gradient(178deg,#3a63d8 0%,var(--blue-hi) 22%,var(--blue-mid) 55%,var(--blue-lo) 82%,#0a1f60 100%);
+  background-attachment:fixed;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:var(--amber) var(--deep);
+}
+::-webkit-scrollbar{width:13px;height:13px}
+::-webkit-scrollbar-track{background:var(--deep);border-left:2px solid var(--line-soft)}
+::-webkit-scrollbar-thumb{background:var(--amber);border:2px solid var(--deep)}
+::-webkit-scrollbar-thumb:hover{background:var(--orange)}
+::-webkit-scrollbar-corner{background:var(--deep)}
+
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#noise{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none;image-rendering:pixelated;opacity:.085;mix-blend-mode:overlay}
+.scan{position:fixed;inset:0;z-index:91;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(4,10,40,.22) 0 1px,transparent 1px 3px)}
+.vig{position:fixed;inset:0;z-index:92;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(3,8,30,.6) 100%)}
+.rollbar{position:fixed;left:0;width:100%;height:88px;z-index:93;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,transparent,rgba(245,247,255,.06) 45%,rgba(245,247,255,.11) 55%,transparent);
+  animation:roll 11s linear infinite}
+@keyframes roll{0%{top:-15%;opacity:0}4%{opacity:1}13%{top:115%;opacity:0}100%{top:115%;opacity:0}}
+@keyframes blink{50%{opacity:.15}}
+
+.screen{position:relative;z-index:10;min-height:100dvh;display:flex;flex-direction:column;
+  gap:clamp(10px,1.6vh,20px);padding:clamp(12px,1.8vw,24px) clamp(12px,2.6vw,36px)}
+.screen.glitch{transform:translateX(3px) skewX(.4deg)}
+.screen.glitch .shadowed{text-shadow:var(--hard),-2px 0 rgba(255,75,62,.55),2px 0 rgba(120,200,255,.5)}
+.shadowed{text-shadow:var(--hard)}
+
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
+  border-bottom:3px solid var(--line);padding-bottom:10px}
+.bug{display:flex;align-items:center;gap:10px;justify-self:start}
+.bug .ch{font-family:var(--disp);font-size:32px;line-height:1;background:var(--deep);
+  border:2px solid var(--white);padding:5px 13px 3px}
+.bug .net{font-size:21px;color:var(--amber);letter-spacing:2px;line-height:1}
+.live{display:flex;align-items:center;gap:6px;font-size:19px;line-height:1}
+.live i{width:11px;height:11px;background:var(--red);animation:blink 1.4s steps(2) infinite}
+
+.tempbox{justify-self:center;display:flex;align-items:center;gap:14px;
+  border:2px solid var(--line);background:linear-gradient(180deg,rgba(7,26,82,.82),rgba(3,11,38,.6));
+  padding:6px 18px;min-height:50px}
+.tempbox .tl{display:flex;flex-direction:column;line-height:1;gap:4px}
+.tempbox .tl .k{font-size:14px;color:var(--dim);letter-spacing:2px}
+.tempbox .tl .p{font-size:17px;color:var(--info);letter-spacing:1px;max-width:200px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tempbox .tv{font-family:var(--disp);font-size:40px;line-height:.82;color:var(--amber);
+  border-left:2px solid var(--line-soft);padding-left:16px;min-width:100px;text-align:right}
+
+.rightctl{justify-self:end;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.clock{font-family:var(--disp);font-size:30px;line-height:1;color:var(--amber);min-width:150px;text-align:right}
+.easend{display:none;align-items:center;gap:8px;background:var(--crimson);border:2px solid var(--white);padding:4px 10px}
+.easend.on{display:flex}
+.easend .dot{width:11px;height:11px;background:var(--white);animation:blink .7s steps(2) infinite}
+.easend span{font-size:18px;line-height:1}
+.easend button{font-size:17px;padding:3px 10px 1px;box-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.easend button:active{transform:translate(2px,2px);box-shadow:none}
+
+button{font-family:var(--osd);font-size:19px;text-transform:uppercase;letter-spacing:1px;cursor:pointer;
+  border:2px solid var(--deep);padding:6px 14px 4px;background:var(--amber);color:var(--deep);box-shadow:3px 3px 0 var(--deep)}
+button:hover{background:var(--white)}
+button:active{transform:translate(3px,3px);box-shadow:none}
+button:focus-visible{outline:2px dashed var(--amber);outline-offset:2px}
+button:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+button.ghost{background:var(--deep);color:var(--white);border-color:var(--line)}
+button.ghost:hover{background:var(--blue-hi)}
+button.ghost.off{color:var(--dim);border-color:var(--line-soft)}
+button.ghost.off::before{content:"";display:inline-block;width:9px;height:9px;background:var(--red);margin-right:7px;vertical-align:1px}
+button.ghost.onair::before{content:"";display:inline-block;width:9px;height:9px;background:var(--acid);margin-right:7px;vertical-align:1px}
+button.danger{background:var(--crimson);color:var(--white);border-color:var(--white)}
+button.danger:hover{background:var(--red)}
+button.mini{font-size:17px;padding:4px 9px 2px;background:var(--blue-lo);color:var(--dim);border-color:var(--line-soft);box-shadow:none}
+button.mini:hover{color:var(--white);background:var(--blue-hi)}
+button.mini:active{transform:translate(1px,1px)}
+input[type=text]{font-family:var(--osd);font-size:21px;text-transform:uppercase;letter-spacing:1px;background:var(--deep);
+  color:var(--white);border:2px solid var(--line);padding:6px 11px 4px;outline:none;min-width:0}
+input[type=text]::placeholder{color:var(--dim);opacity:.6}
+input[type=text]:focus{border-color:var(--amber)}
+
+.titleband{text-align:center}
+.titleband h1{font-family:var(--disp);font-weight:normal;font-size:clamp(42px,6vw,78px);line-height:.95;letter-spacing:2px}
+.subline{min-height:1.4em;font-size:clamp(19px,2vw,26px);color:var(--amber);margin-top:2px}
+.subline.err{color:var(--red)}
+.subline .sim{color:var(--dim)}
+
+.forecast{display:grid;grid-template-columns:repeat(3,1fr);flex:1;min-height:0;
+  border-top:2px solid var(--line-soft);border-bottom:2px solid var(--line-soft)}
+.day{display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:clamp(14px,2.2vh,28px) clamp(10px,1.6vw,26px);position:relative}
+.day + .day{border-left:2px solid var(--line-soft)}
+.day.anom{background:linear-gradient(180deg,rgba(255,75,62,.18),rgba(255,75,62,.03))}
+.day.warn{background:linear-gradient(180deg,rgba(255,176,0,.15),rgba(255,176,0,.02))}
+.day.today{box-shadow:inset 0 0 0 2px rgba(255,176,0,.35)}
+.dayname{font-family:var(--disp);font-size:clamp(28px,3vw,46px);line-height:1;color:var(--amber)}
+.day.anom .dayname{color:var(--red)}
+.daydate{font-size:19px;color:var(--dim);margin-top:3px}
+.badge{position:absolute;top:8px;right:8px;font-size:16px;line-height:1;background:var(--red);color:var(--white);padding:4px 8px 2px;display:none}
+.day.anom .badge{display:block;animation:blink 1.4s steps(2) infinite}
+.day.warn .badge{display:block;background:var(--amber);color:var(--deep)}
+.icon{width:clamp(92px,14vh,138px);height:clamp(92px,14vh,138px);margin:clamp(7px,1.5vh,18px) 0;
+  filter:drop-shadow(4px 4px 0 rgba(7,26,82,.55))}
+.icon svg{width:100%;height:100%;display:block}
+.temps{font-family:var(--disp);font-size:clamp(42px,5vw,74px);line-height:.95;display:flex;gap:18px;align-items:baseline;justify-content:center}
+.temps .lo{color:var(--dim)}
+.temps .word{color:var(--red);font-size:clamp(26px,3vw,46px)}
+.tlabels{display:flex;gap:32px;font-size:18px;color:var(--amber);margin-top:3px}
+.cond{font-size:clamp(20px,1.95vw,28px);margin-top:clamp(5px,1.1vh,12px);line-height:1.05}
+.day.anom .cond{color:var(--red)}
+.wind{font-size:19px;color:var(--dim);margin-top:3px}
+.judge{margin-top:auto;padding-top:clamp(7px,1.3vh,14px);font-size:clamp(17px,1.65vw,22px);
+  line-height:1.15;border-top:2px solid var(--line-soft);width:100%}
+.day.anom .judge{color:var(--amber);border-top-color:rgba(255,75,62,.5)}
+
+.tunebar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tunebar label{font-size:21px;color:var(--amber)}
+.tunebar input[type=text]{flex:1;min-width:150px}
+.presets{display:flex;gap:5px;flex-wrap:wrap}
+
+.crawl{display:flex;align-items:stretch;height:46px;border:2px solid var(--deep);background:var(--orange);overflow:hidden}
+.crawl.alert{background:var(--crimson)}
+.crawl.alert .trackline span{color:var(--white)}
+.crawl .tag{display:flex;align-items:center;background:var(--deep);color:var(--amber);font-size:21px;padding:0 13px;white-space:nowrap;border-right:2px solid var(--deep)}
+.crawl.alert .tag{color:var(--white);animation:blink 1s steps(2) infinite}
+.crawl .win{flex:1;overflow:hidden;display:flex;align-items:center}
+.trackline{display:inline-flex;white-space:nowrap;animation:crawl 30s linear infinite;will-change:transform}
+.trackline span{font-size:25px;color:var(--deep);padding-right:56px}
+@keyframes crawl{to{transform:translateX(-50%)}}
+
+.tuning{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(7,26,82,.35);pointer-events:none}
+.tuning.on{display:flex}
+.tuning p{font-family:var(--disp);font-size:clamp(34px,5vw,62px);color:var(--amber);text-shadow:var(--hard);animation:blink .5s steps(2) infinite}
+
+.eas-scrim{position:fixed;inset:0;z-index:78;background:rgba(2,6,20,.5);display:none;pointer-events:none;transition:opacity .4s}
+.eas-scrim.on{display:block}
+.eas-scrim.out{opacity:0}
+.easbar{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:80;display:none;
+  background:#000;border-top:3px solid var(--white);border-bottom:3px solid var(--white);
+  height:clamp(66px,9.5vh,104px);align-items:center;overflow:hidden;opacity:1;transition:opacity .4s;
+  box-shadow:0 0 0 3px #000,0 16px 54px rgba(0,0,0,.8)}
+.easbar.on{display:flex}
+.easbar.out{opacity:0}
+.easbar.cat{border-top-color:var(--red);border-bottom-color:var(--red)}
+.easbar .win{flex:1;overflow:hidden;display:flex;align-items:center}
+.easbar .trackline{animation:crawl 40s linear infinite}
+.easbar .trackline span{color:#fff;font-size:clamp(30px,4.6vw,58px);letter-spacing:2px;padding-right:110px;line-height:1.1}
+
+@media (max-width:1040px){
+  .topbar{grid-template-columns:1fr;justify-items:center;row-gap:11px}
+  .bug,.tempbox,.rightctl{justify-self:center}
+  .rightctl{justify-content:center}
+  .clock{text-align:center;min-width:0}
+}
+@media (max-width:820px){
+  .forecast{grid-template-columns:1fr}
+  .day + .day{border-left:none;border-top:2px solid var(--line-soft)}
+  .day{padding:18px 12px}
+  .judge{margin-top:12px}
+  .icon{width:108px;height:108px}
+  .easbar{top:auto;bottom:64px;transform:none}
+  .tempbox{flex-wrap:wrap;justify-content:center;gap:10px}
+  .tempbox .tv{border-left:none;padding-left:0;text-align:center}
+  .tempbox .tl .p{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .rollbar,.live i,.badge,.tuning p,.easend .dot,.crawl.alert .tag{animation:none}
+  .trackline{animation-duration:170s!important}
+}
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+<canvas id="noise"></canvas>
+<div class="scan"></div><div class="vig"></div><div class="rollbar"></div>
+<div class="tuning" id="tuning"><p>TUNING CH84 ...</p></div>
+
+<main class="screen" id="screen">
+  <header class="topbar">
+    <div class="bug">
+      <span class="ch shadowed">CH84</span>
+      <span class="net">WEATHERN'T</span>
+      <span class="live"><i></i>LIVE</span>
+    </div>
+
+    <div class="tempbox">
+      <span class="tl">
+        <span class="k">CURRENT TEMPERATURE</span>
+        <span class="p" id="tempPlace">ACQUIRING</span>
+      </span>
+      <span class="tv" id="tempVal">--</span>
+    </div>
+
+    <div class="rightctl">
+      <div class="easend" id="easEnd">
+        <span class="dot"></span><span>EAS ACTIVE</span>
+        <button type="button" id="easAck">END</button>
+      </div>
+      <button type="button" class="ghost onair" id="muteBtn">ALERT AUDIO: ON</button>
+      <button type="button" class="ghost" id="unitBtn">&deg;F</button>
+      <div class="clock shadowed" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <section class="titleband">
+    <h1 class="shadowed">3-DAY FORECAST</h1>
+    <div class="subline" id="subline">ACQUIRING SIGNAL ...</div>
+  </section>
+
+  <section class="forecast">
+    <div class="day today" id="day0"><span class="badge" id="badge0">ADVISORY</span>
+      <div class="dayname shadowed" id="name0">TODAY</div><div class="daydate" id="date0">--</div>
+      <div class="icon" id="icon0"></div><div class="temps shadowed" id="temps0">--</div>
+      <div class="tlabels" id="tlabels0"><span>HIGH</span><span>LOW</span></div>
+      <div class="cond" id="cond0">STANDBY</div><div class="wind" id="wind0">--</div>
+      <div class="judge" id="judge0">AWAITING TRANSMISSION.</div></div>
+    <div class="day" id="day1"><span class="badge" id="badge1">ADVISORY</span>
+      <div class="dayname shadowed" id="name1">TOMORROW</div><div class="daydate" id="date1">--</div>
+      <div class="icon" id="icon1"></div><div class="temps shadowed" id="temps1">--</div>
+      <div class="tlabels" id="tlabels1"><span>HIGH</span><span>LOW</span></div>
+      <div class="cond" id="cond1">STANDBY</div><div class="wind" id="wind1">--</div>
+      <div class="judge" id="judge1">AWAITING TRANSMISSION.</div></div>
+    <div class="day" id="day2"><span class="badge" id="badge2">ADVISORY</span>
+      <div class="dayname shadowed" id="name2">--</div><div class="daydate" id="date2">--</div>
+      <div class="icon" id="icon2"></div><div class="temps shadowed" id="temps2">--</div>
+      <div class="tlabels" id="tlabels2"><span>HIGH</span><span>LOW</span></div>
+      <div class="cond" id="cond2">STANDBY</div><div class="wind" id="wind2">--</div>
+      <div class="judge" id="judge2">AWAITING TRANSMISSION.</div></div>
+  </section>
+
+  <section class="tunebar">
+    <label for="cityInput">TUNE TO:</label>
+    <input id="cityInput" type="text" value="NEW YORK" placeholder="ENTER CITY" autocomplete="off" spellcheck="false">
+    <button type="button" id="tuneBtn">TUNE</button>
+    <button type="button" class="ghost" id="rescanBtn">RESCAN</button>
+    <button type="button" class="danger" id="testBtn">EAS TEST</button>
+    <button type="button" class="ghost" id="lastBtn" disabled>LAST ALERT</button>
+    <div class="presets">
+      <button type="button" class="mini" data-city="NEW YORK">NYC</button>
+      <button type="button" class="mini" data-city="LONDON">LDN</button>
+      <button type="button" class="mini" data-city="TOKYO">TYO</button>
+      <button type="button" class="mini" data-city="LOS ANGELES">LAX</button>
+      <button type="button" class="mini" data-city="MIAMI">MIA</button>
+    </div>
+  </section>
+
+  <footer class="crawl" id="crawl">
+    <div class="tag" id="crawlTag">CH84 ALERT</div>
+    <div class="win"><div class="trackline" id="crawlTrack">
+      <span>+++ CH84 BROADCAST INITIATED +++ DO NOT ADJUST YOUR SET +++</span>
+      <span>+++ CH84 BROADCAST INITIATED +++ DO NOT ADJUST YOUR SET +++</span>
+    </div></div>
+  </footer>
+</main>
+
+<div class="eas-scrim" id="easScrim"></div>
+<section class="easbar" id="easbar" role="alertdialog" aria-modal="true" aria-label="Emergency Alert System">
+  <div class="win"><div class="trackline" id="easTrack"><span></span><span></span></div></div>
+</section>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const pad=n=>String(n).padStart(2,'0');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+const state={unit:'F',muted:false,req:0,model:null,alert:null,lastAlert:null,alertSig:'',
+  burst:0,timers:[],intervals:[],easActive:false,closeToken:0};
+
+/* ================= ICONS ================= */
+const C={white:'#f5f7ff',deep:'#071a52',amber:'#ffb000',orange:'#ff7a1a',red:'#ff4b3e',dim:'#a9bcf0',
+  rain:'#9cc0ff',blue:'#2b50c8',abyss:'#020617',acid:'#7ee081',info:'#7fb2e8',crimson:'#c81e14'};
+const svg=i=>`<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">${i}</svg>`;
+const CLOUD=`<path d="M28 82 C15 82 8 73 8 64 C8 54 16 47 25 46 C28 33 39 24 52 24 C63 24 72 31 76 41 C79 40 82 39 85 39 C96 39 104 48 104 59 C104 71 95 82 82 82 Z" fill="${C.white}" stroke="${C.deep}" stroke-width="5"/>`;
+function rays(cx,cy,r1,r2,n,f){let s='';for(let i=0;i<n;i++)s+=`<path d="M${cx} ${cy-r2} L${cx+7} ${cy-r1} L${cx-7} ${cy-r1} Z" fill="${f}" transform="rotate(${i*360/n} ${cx} ${cy})"/>`;return s;}
+function funnel(f,s){return `<polygon points="14,20 106,20 78,58 68,96 54,110 50,80 38,52" fill="${f}" stroke="${s}" stroke-width="5"/>`;}
+function polyPath(n,r,cx,cy,rot){let d='';for(let i=0;i<n;i++){const a=rot+i/n*Math.PI*2;d+=(i?'L':'M')+(cx+Math.cos(a)*r).toFixed(1)+' '+(cy+Math.sin(a)*r).toFixed(1);}return d+'Z';}
+const ICONS={
+  sun:svg(rays(60,60,32,54,8,C.amber)+`<circle cx="60" cy="60" r="26" fill="${C.amber}" stroke="${C.deep}" stroke-width="5"/>`),
+  partly:svg(rays(42,38,22,36,8,C.amber)+`<circle cx="42" cy="38" r="17" fill="${C.amber}" stroke="${C.deep}" stroke-width="4"/><g transform="translate(10,16)">${CLOUD}</g>`),
+  cloud:svg(CLOUD),
+  rain:svg(`<g transform="translate(0,-10)">${CLOUD}</g>`+[30,52,74,94].map(x=>`<rect x="${x}" y="86" width="7" height="18" fill="${C.rain}" transform="rotate(18 ${x} 86)"/>`).join('')),
+  drizzle:svg(`<g transform="translate(0,-10)">${CLOUD}</g>`+[38,62,86].map(x=>`<rect x="${x}" y="86" width="6" height="12" fill="${C.rain}" transform="rotate(18 ${x} 86)"/>`).join('')),
+  snow:svg(`<g transform="translate(0,-10)">${CLOUD}</g>`+[34,60,86].map(x=>`<rect x="-6" y="-6" width="12" height="12" fill="${C.white}" transform="translate(${x} 96) rotate(45)"/>`).join('')),
+  fog:svg(`<g transform="translate(0,-16)" opacity=".85">${CLOUD}</g><rect x="25" y="76" width="70" height="8" fill="${C.white}"/><rect x="15" y="90" width="90" height="8" fill="${C.white}" opacity=".8"/><rect x="30" y="104" width="60" height="8" fill="${C.white}" opacity=".6"/>`),
+  storm:svg(`<g transform="translate(0,-14)">${CLOUD}</g><polygon points="62,58 80,58 68,80 84,80 52,114 60,88 46,88" fill="${C.amber}" stroke="${C.deep}" stroke-width="4"/>`),
+  hail:svg(`<g transform="translate(0,-14)">${CLOUD}</g><polygon points="62,58 80,58 68,80 84,80 52,114 60,88 46,88" fill="${C.amber}" stroke="${C.deep}" stroke-width="4"/><circle cx="26" cy="94" r="7" fill="${C.white}" stroke="${C.deep}" stroke-width="3"/><circle cx="96" cy="98" r="6" fill="${C.white}" stroke="${C.deep}" stroke-width="3"/>`),
+  heat:svg(rays(60,54,30,52,12,C.orange)+`<circle cx="60" cy="54" r="24" fill="${C.orange}" stroke="${C.deep}" stroke-width="5"/><rect x="52" y="70" width="16" height="42" fill="${C.white}" stroke="${C.deep}" stroke-width="4"/><rect x="56" y="82" width="8" height="26" fill="${C.red}"/>`),
+  cold:svg(`<g transform="translate(0,-14)">${CLOUD}</g>`+[30,60,90].map(x=>`<path d="M${x} 84 L${x} 110 M${x-9} 90 L${x+9} 104 M${x+9} 90 L${x-9} 104" stroke="${C.rain}" stroke-width="5"/>`).join('')),
+  wind:svg(`<path d="M12 44 L74 44 C86 44 86 26 74 26 C66 26 64 32 64 34" fill="none" stroke="${C.white}" stroke-width="8"/><path d="M12 66 L92 66 C104 66 104 84 92 84 C84 84 82 78 82 76" fill="none" stroke="${C.amber}" stroke-width="8"/><path d="M12 88 L60 88" stroke="${C.white}" stroke-width="8"/>`),
+  teeth:svg(`<g transform="translate(0,-10)">${CLOUD}</g>`+[30,50,70,90].map(x=>`<path d="M${x-7} 84 L${x+7} 84 L${x} 103 Z" fill="${C.white}" stroke="${C.deep}" stroke-width="3"/>`).join('')),
+  void:svg(`<circle cx="60" cy="60" r="36" fill="${C.deep}" stroke="${C.amber}" stroke-width="6"/><ellipse cx="60" cy="60" rx="47" ry="14" fill="none" stroke="${C.orange}" stroke-width="5" transform="rotate(-18 60 60)"/><circle cx="60" cy="60" r="14" fill="${C.abyss}"/><rect x="14" y="18" width="5" height="5" fill="${C.white}"/><rect x="100" y="26" width="4" height="4" fill="${C.white}"/><rect x="94" y="98" width="5" height="5" fill="${C.white}"/>`),
+  flesh:svg(`<g transform="translate(0,-10)">${CLOUD}</g>`+[34,60,86].map(x=>`<path d="M${x} 84 C${x-6} 94 ${x-6} 101 ${x} 104 C${x+6} 101 ${x+6} 94 ${x} 84 Z" fill="${C.red}" stroke="${C.deep}" stroke-width="3"/>`).join('')),
+  gravity:svg(`<rect x="24" y="72" width="17" height="17" fill="${C.white}" stroke="${C.deep}" stroke-width="4"/><rect x="54" y="52" width="17" height="17" fill="${C.white}" stroke="${C.deep}" stroke-width="4"/><rect x="84" y="80" width="17" height="17" fill="${C.white}" stroke="${C.deep}" stroke-width="4"/><path d="M46 44 L46 20 M38 29 L46 19 L54 29" fill="none" stroke="${C.amber}" stroke-width="6"/><path d="M78 40 L78 16 M70 25 L78 15 L86 25" fill="none" stroke="${C.amber}" stroke-width="6"/>`),
+  silence:svg(`<polygon points="26,50 44,50 62,34 62,86 44,70 26,70" fill="${C.white}" stroke="${C.deep}" stroke-width="5"/><path d="M72 46 C80 54 80 66 72 74" fill="none" stroke="${C.dim}" stroke-width="6"/><path d="M83 38 C95 50 95 70 83 82" fill="none" stroke="${C.dim}" stroke-width="6"/><rect x="18" y="56" width="84" height="9" fill="${C.red}" transform="rotate(-24 60 60)"/>`),
+  time:svg(`<circle cx="60" cy="60" r="35" fill="${C.white}" stroke="${C.deep}" stroke-width="6"/><path d="M60 60 L60 33" stroke="${C.deep}" stroke-width="6"/><path d="M60 60 L79 66 L70 81" fill="none" stroke="${C.orange}" stroke-width="6"/><path d="M84 30 L92 40 L86 48" fill="none" stroke="${C.red}" stroke-width="4"/>`),
+  bigsun:svg(rays(60,60,42,58,12,C.red)+`<circle cx="60" cy="60" r="38" fill="${C.orange}" stroke="${C.red}" stroke-width="6"/>`),
+  eye:svg(`<path d="M12 60 C34 32 86 32 108 60 C86 88 34 88 12 60 Z" fill="${C.white}" stroke="${C.deep}" stroke-width="5"/><circle cx="60" cy="60" r="16" fill="${C.amber}" stroke="${C.deep}" stroke-width="4"/><circle cx="60" cy="60" r="7" fill="${C.abyss}"/><circle cx="55" cy="55" r="3" fill="${C.white}"/>`),
+  eyeball:svg(`<circle cx="60" cy="60" r="46" fill="${C.white}" stroke="${C.deep}" stroke-width="6"/><path d="M18 46 C30 52 34 44 42 48 M102 46 C90 52 86 44 78 48 M22 78 C32 72 36 80 44 76 M98 78 C88 72 84 80 76 76" stroke="${C.red}" stroke-width="3" fill="none"/><circle cx="60" cy="60" r="24" fill="${C.orange}" stroke="${C.deep}" stroke-width="4"/><circle cx="60" cy="60" r="19" fill="none" stroke="${C.amber}" stroke-width="3"/><circle cx="60" cy="60" r="11" fill="${C.abyss}"/><circle cx="52" cy="52" r="5" fill="${C.white}"/>`),
+  tear:svg(`<circle cx="60" cy="60" r="37" fill="${C.blue}" stroke="${C.deep}" stroke-width="5"/><polygon points="58,23 67,44 56,60 69,78 58,97 62,78 50,60 61,44" fill="${C.white}" stroke="${C.red}" stroke-width="3"/>`),
+  moon:svg(`<circle cx="44" cy="64" r="23" fill="${C.white}" stroke="${C.deep}" stroke-width="5"/><circle cx="38" cy="58" r="4" fill="${C.dim}"/><circle cx="50" cy="70" r="5" fill="${C.dim}"/><circle cx="85" cy="38" r="14" fill="${C.amber}" stroke="${C.deep}" stroke-width="4"/><rect x="98" y="76" width="5" height="5" fill="${C.white}"/><rect x="16" y="22" width="4" height="4" fill="${C.white}"/>`),
+  staticstorm:svg(`<g transform="translate(0,-14)">${CLOUD}</g><polygon points="62,58 80,58 68,80 84,80 52,114 60,88 46,88" fill="${C.amber}" stroke="${C.deep}" stroke-width="4"/><rect x="20" y="88" width="6" height="6" fill="${C.white}"/><rect x="30" y="100" width="5" height="5" fill="${C.white}"/><rect x="90" y="92" width="6" height="6" fill="${C.white}"/><rect x="98" y="104" width="5" height="5" fill="${C.white}"/>`),
+  memoryfog:svg(`<g transform="translate(0,-16)" opacity=".7">${CLOUD}</g><rect x="25" y="76" width="70" height="8" fill="${C.red}"/><rect x="15" y="90" width="90" height="8" fill="${C.red}" opacity=".75"/><rect x="30" y="104" width="60" height="8" fill="${C.red}" opacity=".5"/>`),
+  tummy:svg(funnel(C.amber,C.deep)+`<path d="M40 36 C64 30 76 46 62 56 C50 64 46 52 56 48 C64 45 68 52 62 58" fill="none" stroke="${C.deep}" stroke-width="5"/><circle cx="58" cy="86" r="5" fill="${C.deep}"/><path d="M20 14 C34 6 52 6 62 12" fill="none" stroke="${C.orange}" stroke-width="5"/>`),
+  bloodnado:svg(funnel(C.crimson,C.deep)+`<path d="M30 28 C56 34 70 44 62 62 M44 22 C64 30 78 42 70 58" fill="none" stroke="${C.red}" stroke-width="5"/>`+[30,52,76].map((x,i)=>`<path d="M${x} ${88+i*4} C${x-5} ${97+i*4} ${x-5} ${103+i*4} ${x} ${106+i*4} C${x+5} ${103+i*4} ${x+5} ${97+i*4} ${x} ${88+i*4} Z" fill="${C.red}" stroke="${C.deep}" stroke-width="3"/>`).join('')),
+  shardhail:svg(`<g transform="translate(0,-14)">${CLOUD}</g>`+[[30,88],[60,96],[90,86]].map(p=>`<g transform="translate(${p[0]},${p[1]})"><polygon points="0,-13 11,-3 7,13 -7,11 -11,-4" fill="${C.deep}" stroke="${C.info}" stroke-width="3"/><rect x="-4" y="-5" width="3" height="3" fill="${C.white}"/><rect x="3" y="2" width="2" height="2" fill="${C.amber}"/><rect x="-1" y="6" width="2" height="2" fill="${C.white}"/></g>`).join('')),
+  catsdogs:svg(`<g transform="translate(0,-16)">${CLOUD}</g><g transform="translate(30,92)"><path d="M-11,-6 L-8,-14 L-3,-8 L3,-8 L8,-14 L11,-6 L11,6 L-11,6 Z" fill="${C.white}" stroke="${C.deep}" stroke-width="3"/><circle cx="-4" cy="-1" r="1.8" fill="${C.deep}"/><circle cx="4" cy="-1" r="1.8" fill="${C.deep}"/><path d="M11,4 L18,-2" stroke="${C.deep}" stroke-width="3"/></g><g transform="translate(78,98)"><path d="M-12,-4 L-12,7 L10,7 L10,-4 L4,-9 L-6,-9 Z" fill="${C.amber}" stroke="${C.deep}" stroke-width="3"/><path d="M-12,-4 L-18,-10 L-16,0 Z" fill="${C.amber}" stroke="${C.deep}" stroke-width="3"/><circle cx="6" cy="-3" r="1.8" fill="${C.deep}"/><path d="M-12,4 L-19,10" stroke="${C.deep}" stroke-width="3"/></g>`),
+  trees:svg(`<rect x="52" y="60" width="16" height="46" fill="${C.orange}" stroke="${C.deep}" stroke-width="4"/><path d="M60 12 L92 62 L28 62 Z" fill="${C.acid}" stroke="${C.deep}" stroke-width="5"/><path d="M60 32 L84 74 L36 74 Z" fill="${C.acid}" stroke="${C.deep}" stroke-width="5"/><circle cx="50" cy="56" r="6" fill="${C.white}" stroke="${C.deep}" stroke-width="3"/><circle cx="70" cy="56" r="6" fill="${C.white}" stroke="${C.deep}" stroke-width="3"/><circle cx="51" cy="57" r="2.6" fill="${C.abyss}"/><circle cx="71" cy="57" r="2.6" fill="${C.abyss}"/><path d="M52 106 L38 116 M68 106 L82 116" stroke="${C.deep}" stroke-width="5"/>`),
+  unknown:svg(`<rect x="18" y="18" width="84" height="84" fill="${C.deep}" stroke="${C.dim}" stroke-width="4" stroke-dasharray="9,6"/><rect x="34" y="30" width="34" height="12" fill="${C.white}"/><rect x="58" y="42" width="14" height="16" fill="${C.white}"/><rect x="46" y="56" width="18" height="14" fill="${C.white}"/><rect x="46" y="78" width="14" height="12" fill="${C.red}"/><rect x="80" y="70" width="10" height="10" fill="${C.amber}"/><rect x="24" y="62" width="8" height="8" fill="${C.info}"/>`),
+  poly:svg(`<path d="${polyPath(11,46,60,60,0)}" fill="${C.deep}" stroke="${C.info}" stroke-width="4"/><path d="${polyPath(11,32,60,60,.3)}" fill="none" stroke="${C.amber}" stroke-width="3"/><path d="${polyPath(7,18,60,60,.7)}" fill="none" stroke="${C.red}" stroke-width="3"/><circle cx="60" cy="60" r="6" fill="${C.white}"/>`+Array.from({length:11},(_,i)=>{const a=i/11*Math.PI*2;return `<rect x="${(60+Math.cos(a)*46-2.5).toFixed(1)}" y="${(60+Math.sin(a)*46-2.5).toFixed(1)}" width="5" height="5" fill="${C.amber}"/>`;}).join(''))
+};
+
+/* ================= CONTENT ================= */
+const INSULTS=[
+  "WOW, CHECKING THE WEATHER AGAIN? THE SKY HASN'T CHANGED SINCE LUNCH.",
+  "YOU HAVE A WINDOW. WE'VE SEEN IT. YOU NEVER OPEN IT.",
+  "REFRESHING CH84 WON'T FIX YOUR PLANS.",
+  "THE FORECAST IS FINE. YOUR OUTFIT IS THE PROBLEM.",
+  "AN UMBRELLA WOULD HELP. SO WOULD LEAVING EARLIER, FOR ONCE.",
+  "YES, IT'S COLD. NO, A THIRD SWEATER WON'T MAKE YOU INTERESTING.",
+  "YOU'LL CHECK CH84 AGAIN IN TEN MINUTES. WE BOTH KNOW IT.",
+  "PERFECT WEATHER TO STAY IN AND REORGANIZE APPS YOU NEVER OPEN.",
+  "THE WIND ISN'T AGAINST YOU. IT DOESN'T KNOW YOU EXIST.",
+  "SUN'S OUT. YOUR CALENDAR IS STILL EMPTY, THOUGH.",
+  "RAIN AGAIN. THE CLOUDS ARE MORE CONSISTENT THAN YOU.",
+  "MILD AND GRAY. MUCH LIKE YOUR FIVE-YEAR PLAN.",
+  "YOU DON'T NEED A FORECAST. YOU NEED A HOBBY.",
+  "IT'S NICE OUT. GO TOUCH GRASS. OR DON'T. WE'RE CH84, NOT A COP.",
+  "BROUGHT A JACKET LAST TIME AND IT WAS 74. CH84 REMEMBERS.",
+  "THE BAROMETER IS FINE. YOUR DECISION-MAKING IS THE VARIABLE.",
+  "CH84 HAS SEEN YOUR SEARCH HISTORY. WE ARE NOT GOING TO BRING IT UP.",
+  "YOU ASKED FOR THE THREE-DAY. YOU WILL NOT USE THE THREE-DAY."
+];
+const EVENTS=[
+  {icon:'tummy',temp:'GURGLING',status:'TUMMY TORNADO EF-2',wind:'WIND 130 MPH (QUEASY)',
+   judge:'A FUNNEL HAS TOUCHED DOWN AND IT IS COMING FOR YOUR STOMACH. EAT SOMETHING PLAIN.',
+   eas:{code:'TOR',org:'WXR',name:'TORNADO WARNING',sev:4,mins:45,
+    hazard:'ROTATING COLUMN OF ABDOMINAL DISTRESS. 130 MPH. GURGLING AUDIBLE AT THREE MILES.',
+    impact:'STOMACHS WILL BE TURNED. LUNCH WILL BE RECONSIDERED. DAIRY IS NOT ADVISED WITHIN THE CIRCULATION.',
+    action:'MOVE TO AN INTERIOR ROOM ON THE LOWEST FLOOR. HOLD YOUR TUMMY. DO NOT EAT ANYTHING YOU CANNOT DESCRIBE.'}},
+  {icon:'bloodnado',temp:'IRON',status:'BLOOD TORNADO EF-4',wind:'WIND 190 MPH (METALLIC)',
+   judge:'THE FUNNEL IS RED. IT IS NOT DUST. DO NOT GO OUTSIDE TO CHECK.',
+   eas:{code:'TOR',org:'WXR',name:'TORNADO WARNING',sev:4,mins:60,
+    hazard:'HEMOGLOBIN VORTEX. 190 MPH. VISIBILITY ZERO INSIDE THE COLUMN. THE COLUMN IS WARM.',
+    impact:'ALL SURFACES WILL BE STAINED. THE STAIN DOES NOT WASH OUT. THE STAIN REMEMBERS WHICH HOUSE IT VISITED.',
+    action:'SHELTER BELOW GRADE IMMEDIATELY. DO NOT FILM IT. IT NOTICES WHEN YOU FILM IT. DO NOT GO OUTSIDE TO CHECK.'}},
+  {icon:'shardhail',temp:'NONLINEAR',status:'SPACETIME FRAGMENT HAIL',wind:'WIND: OUT OF ORDER',
+   judge:'HAIL WILL CONTAIN MOMENTS FROM YOUR PAST. DO NOT CATCH ONE AND LOOK INSIDE.',
+   eas:{code:'SVR',org:'EAS',name:'SEVERE THUNDERSTORM WARNING',sev:4,mins:90,
+    hazard:'ANGULAR FRAGMENTS OF SPACE AND TIME. TWO TO FORTY CENTIMETRES. EACH CONTAINS ONE MOMENT.',
+    impact:'IMPACTS MAY OCCUR BEFORE THE STORM ARRIVES. WOUNDS MAY HEAL IN REVERSE. TUESDAY MAY HAPPEN TWICE.',
+    action:'DO NOT LOOK INSIDE A FRAGMENT. IF YOU RECOGNIZE THE MOMENT, PUT IT DOWN AND WALK AWAY FROM IT.'}},
+  {icon:'catsdogs',temp:'FURRY',status:'CATS AND DOGS, LITERAL',wind:'WIND: TERMINAL VELOCITY',
+   judge:'IT IS RAINING CATS AND DOGS. THIS IS NOT A FIGURE OF SPEECH. THEY ARE FINE. THEY ARE ANGRY.',
+   eas:{code:'CDW',org:'CIV',name:'CIVIL DANGER WARNING',sev:3,mins:60,
+    hazard:'FALLING DOMESTIC ANIMALS. FOUR TO NINE KILOGRAMS. TERMINAL VELOCITY. ALL SUBJECTS LAND ON THEIR FEET.',
+    impact:'ROOF DAMAGE. VEHICLE DENTS. A LARGE NUMBER OF ANIMALS WILL REQUIRE ADOPTION AND WILL NOT BE GRATEFUL.',
+    action:'REMAIN INDOORS. DO NOT ATTEMPT TO CATCH THEM. THEY ARE FINE. THEY ARE ANGRY. DO NOT MAKE EYE CONTACT WITH THE CATS.'}},
+  {icon:'trees',temp:'PATIENT',status:'SENTIENT TREES, MOBILE',wind:'WIND: RUSTLING (LANGUAGE)',
+   judge:'THE TREES HAVE OPINIONS NOW. DO NOT DISCUSS THE PARKING LOT.',
+   eas:{code:'CDW',org:'CIV',name:'CIVIL DANGER WARNING',sev:3,mins:120,
+    hazard:'AMBULATORY ARBOREAL ENTITIES. SIX TO THIRTY METRES. MOVEMENT IS COORDINATED AND DELIBERATE.',
+    impact:'ROOT SYSTEMS WILL RELOCATE. SIDEWALKS ARE ALREADY GONE. THEY REMEMBER THE PARKING LOT AND WHO APPROVED IT.',
+    action:'DO NOT RUN. THEY MOVE WHEN YOU ARE NOT LOOKING. APOLOGIZE FOR THE PARKING LOT. MEAN IT.'}},
+  {icon:'unknown',temp:'UNKNOWN',status:'UNIDENTIFIED ANOMALY',wind:'WIND: UNKNOWN',
+   judge:'PROPERTIES UNKNOWN. HAZARD UNKNOWN. DURATION UNKNOWN. CH84 IS SORRY. GOOD LUCK.',
+   eas:{code:'LAE',org:'CIV',name:'LOCAL AREA EMERGENCY',sev:3,mins:90,
+    hazard:'UNDETERMINED. INSTRUMENTS RETURN NO AGREEMENT. THREE SEPARATE READINGS OF THE SAME OBJECT DISAGREE.',
+    impact:'UNDETERMINED. REPORTS CONTRADICT EACH OTHER AND, IN SEVERAL CASES, THEMSELVES.',
+    action:'DO NOT APPROACH. DO NOT DESCRIBE IT ALOUD. DESCRIPTION APPEARS TO CHANGE IT. REPORT ONLY WHAT YOU CAN STILL SEE.'}},
+  {icon:'eyeball',temp:'BLINKING',status:'THE EYEBALL',wind:'WIND: HELD BREATH',
+   judge:'IT IS ONE EYEBALL. IT IS THE SIZE OF THE SKY. IT HAS NOT BLINKED SINCE TUESDAY.',
+   eas:{code:'EAN',org:'EAS',name:'EMERGENCY ACTION NOTIFICATION',sev:4,mins:180,
+    hazard:'SINGLE OCULAR BODY. DIAMETER APPROXIMATELY EQUAL TO THE VISIBLE SKY. PUPIL DILATING.',
+    impact:'IT IS LOOKING AT YOU SPECIFICALLY. OTHERS REPORT THE SAME THING. THEY ARE ALL CORRECT.',
+    action:'DO NOT BLINK FIRST. IF IT BLINKS, DO NOT MOVE UNTIL IT OPENS AGAIN. DO NOT WAVE. IT WILL WAVE BACK.'}},
+  {icon:'poly',temp:'GEOMETRIC',status:'POLYGONAL CRAFT',wind:'WIND: DISPLACED',
+   judge:'IT HAS TOO MANY SIDES. IT KNOWS YOU COUNTED.',
+   eas:{code:'CDW',org:'CIV',name:'CIVIL DANGER WARNING',sev:4,mins:120,
+    hazard:'UNIDENTIFIED POLYGONAL FLYING CRAFT. COMPLEX GEOMETRY. SIDE COUNT EXCEEDS OBSERVATIONAL TOLERANCE.',
+    impact:'THE CRAFT BECOMES AGITATED WHEN ITS GEOMETRY IS ENUMERATED. COUNTING IS PROVOCATION. IT CAN TELL.',
+    action:'STOP COUNTING THE SIDES. DO NOT OBSERVE THE VERTICES DIRECTLY. LOOK AT THE SPACE BETWEEN THEM.'}},
+  {icon:'teeth',temp:'71&deg;?',status:'TEETH RAIN 40%',wind:'WIND 15 MPH (BITING)',
+   judge:'KEEP YOUR MOUTH CLOSED OUTSIDE. CATCHING THEM IS CONSIDERED RUDE.',
+   eas:{code:'CDW',org:'CIV',name:'CIVIL DANGER WARNING',sev:3,mins:45,
+    hazard:'FALLING DENTITION AT FORTY PERCENT COVERAGE. MOLARS UP TO THREE CENTIMETRES.',
+    impact:'DENTAL IMPACTS TO UNCOVERED PERSONS, VEHICLES AND OPEN CONVERSATIONS.',
+    action:'KEEP YOUR MOUTH CLOSED. CATCHING THEM IS CONSIDERED RUDE AND WILL NOT BE REIMBURSED.'}},
+  {icon:'void',temp:'UNDEFINED',status:'LOCALIZED BLACK HOLE',wind:'WIND: INWARD',
+   judge:'DO NOT LOOK DIRECTLY AT THE EVENT HORIZON. IT LOOKS BACK.',
+   eas:{code:'SPW',org:'CIV',name:'SHELTER IN PLACE WARNING',sev:4,mins:120,
+    hazard:'GRAVITATIONAL SINGULARITY. FOUR METRE EVENT HORIZON. EXPANDING AT WALKING PACE.',
+    impact:'SPAGHETTIFICATION OF LOOSE OBJECTS, OUTBUILDINGS AND UNFINISHED PROJECTS.',
+    action:'SHELTER IN AN INTERIOR ROOM. DO NOT LOOK DIRECTLY AT THE EVENT HORIZON. IT LOOKS BACK.'}},
+  {icon:'flesh',temp:'WARM',status:'ORGANIC PRECIPITATION',wind:'WIND: MOIST',
+   judge:'UMBRELLAS WILL NOT SAVE YOU. IT IS WARM. IT IS ALREADY WARM.',
+   eas:{code:'CDW',org:'CIV',name:'CIVIL DANGER WARNING',sev:4,mins:90,
+    hazard:'ORGANIC PRECIPITATION. BODY TEMPERATURE. ACCUMULATING ON ALL HORIZONTAL SURFACES.',
+    impact:'UMBRELLAS WILL NOT SAVE YOU. IT IS WARM. IT IS ALREADY WARM.',
+    action:'REMAIN INDOORS. DO NOT IDENTIFY THE TISSUE. DO NOT ASK WHOSE IT IS.'}},
+  {icon:'gravity',temp:'FALLING UP',status:'GRAVITY INVERSION',wind:'WIND: UPWARD',
+   judge:'SECURE LOOSE OBJECTS, PETS, AND UNRESOLVED GUILT.',
+   eas:{code:'EQW',org:'CIV',name:'EARTHQUAKE WARNING',sev:3,mins:60,
+    hazard:'GRAVITATIONAL POLARITY REVERSAL. MINUS NINE POINT EIGHT METRES PER SECOND SQUARED.',
+    impact:'UNSECURED OBJECTS, PETS AND UNRESOLVED GUILT WILL ASCEND.',
+    action:'SECURE LOOSE OBJECTS FROM BELOW. MOVE TO A BASEMENT AND HOLD THE CEILING.'}},
+  {icon:'silence',temp:'MUTE',status:'HEAVY SILENCE 100%',wind:'WIND: NONE',
+   judge:'THE AIR IS THICK WITH THINGS UNSAID. BRING A JACKET.',
+   eas:{code:'LAE',org:'CIV',name:'LOCAL AREA EMERGENCY',sev:3,mins:75,
+    hazard:'TOTAL ACOUSTIC SUPPRESSION. AMBIENT SOUND LEVEL ZERO DECIBELS.',
+    impact:'THE AIR IS THICK WITH THINGS UNSAID. CONVERSATIONS WILL NOT CARRY PAST ONE METRE.',
+    action:'BRING A JACKET. SPEAK DIRECTLY INTO AN EAR. DO NOT SHOUT. IT WILL NOT HELP.'}},
+  {icon:'time',temp:'YESTERDAY',status:'TIME SKIPS, 3H LOST',wind:'WIND: REPEATING',
+   judge:"IF YOU LOSE THREE HOURS, DON'T WORRY. WE ALL DO.",
+   eas:{code:'LAE',org:'CIV',name:'LOCAL AREA EMERGENCY',sev:3,mins:180,
+    hazard:'CHRONOLOGICAL DISCONTINUITY. THREE HOURS WILL NOT OCCUR.',
+    impact:'APPOINTMENTS, ALARMS AND ONE IMPORTANT MEMORY WILL BE SKIPPED WITHOUT NOTICE.',
+    action:'IF YOU LOSE THREE HOURS, DO NOT WORRY. WE ALL DO. RESET YOUR CLOCKS TO A REASONABLE GUESS.'}},
+  {icon:'bigsun',temp:'5,778 K',status:'SOLAR ENVELOPMENT',wind:'WIND: SOLAR',
+   judge:'THE SUN WILL EXPAND TO FILL THE SKY. HYDRATE ACCORDINGLY.',
+   eas:{code:'FRW',org:'CIV',name:'FIRE WARNING',sev:4,mins:30,
+    hazard:'SOLAR PHOTOSPHERE EXPANSION TO FIVE THOUSAND SEVEN HUNDRED SEVENTY EIGHT KELVIN AT GROUND LEVEL.',
+    impact:'TOTAL ENVELOPMENT OF THE SKY. ALL SHADE WILL BE WITHDRAWN WITHOUT COMPENSATION.',
+    action:'THE SUN WILL EXPAND TO FILL THE SKY. HYDRATE ACCORDINGLY. THERE IS NO FURTHER GUIDANCE.'}},
+  {icon:'eye',temp:'WATCHING',status:'SKY OPENED',wind:'WIND: HELD',
+   judge:'THEY ARE LOOKING DOWN. ACT NORMAL. WHATEVER YOU DO, ACT NORMAL.',
+   eas:{code:'CDW',org:'CIV',name:'CIVIL DANGER WARNING',sev:4,mins:60,
+    hazard:'THE FIRMAMENT HAS OPENED. SUSTAINED OBSERVATION FROM ABOVE. MULTIPLE OBSERVERS.',
+    impact:'ALL OUTDOOR ACTIVITY IS BEING WITNESSED AND EVALUATED AGAINST AN UNKNOWN STANDARD.',
+    action:'THEY ARE LOOKING DOWN. ACT NORMAL. WHATEVER YOU DO, ACT NORMAL.'}},
+  {icon:'tear',temp:'NULL',status:'REALITY TEAR, SECTOR 7',wind:'WIND: LEAKING',
+   judge:'DO NOT ACKNOWLEDGE THE SEAM IN THE SKY. IT WIDENS WHEN OBSERVED.',
+   eas:{code:'EAN',org:'EAS',name:'EMERGENCY ACTION NOTIFICATION',sev:4,mins:240,
+    hazard:'STRUCTURAL TEAR IN LOCAL REALITY. SECTOR SEVEN. WIDENING UNDER OBSERVATION.',
+    impact:'CAUSALITY MAY FAIL IN THE AFFECTED AREA. EFFECTS MAY PRECEDE THEIR CAUSES BY UP TO NINE MINUTES.',
+    action:'DO NOT ACKNOWLEDGE THE SEAM IN THE SKY. IT WIDENS WHEN OBSERVED. LOOK AT THE GROUND AND KEEP LOOKING.'}},
+  {icon:'moon',temp:'TIDAL',status:'SECOND MOON ARRIVAL',wind:'WIND: TIDAL x2',
+   judge:'A SECOND MOON HAS ARRIVED. IT WAS NOT INVITED. TIDES WILL DOUBLE.',
+   eas:{code:'TSW',org:'WXR',name:'TSUNAMI WARNING',sev:3,mins:120,
+    hazard:'UNREGISTERED SECOND LUNAR BODY. TIDAL FORCING DOUBLED. ORBIT UNSCHEDULED.',
+    impact:'TIDES WILL DOUBLE. LOW LYING STREETS WILL BE RECLAIMED TWICE DAILY.',
+    action:'A SECOND MOON HAS ARRIVED. IT WAS NOT INVITED. MOVE AWAY FROM THE WATERFRONT AND STAY THERE.'}},
+  {icon:'memoryfog',temp:'FADED',status:'FOG OF REGRET',wind:'WIND: FORGOTTEN',
+   judge:'VISIBILITY REDUCED TO ONE MEMORY. NAVIGATE BY INSTINCT.',
+   eas:{code:'LAE',org:'CIV',name:'LOCAL AREA EMERGENCY',sev:3,mins:90,
+    hazard:'DENSE MNEMONIC FOG. VISIBILITY ONE MEMORY. DROPLETS ARE NOT WATER.',
+    impact:'NAVIGATION BY LANDMARK WILL FAIL. LANDMARKS WILL NOT BE REMEMBERED CORRECTLY.',
+    action:'NAVIGATE BY INSTINCT. DO NOT FOLLOW ANYONE WHO CLAIMS TO REMEMBER THE WAY.'}},
+  {icon:'staticstorm',temp:'WHITE NOISE',status:'SIGNAL HAIL',wind:'WIND: 60 HZ',
+   judge:'HAIL WILL CONSIST OF CHANNELS THAT NO LONGER EXIST.',
+   eas:{code:'SVR',org:'EAS',name:'SEVERE THUNDERSTORM WARNING',sev:3,mins:45,
+    hazard:'HAIL COMPOSED OF DEFUNCT TELEVISION CHANNELS. SIXTY HERTZ DOWNDRAFT.',
+    impact:'HAIL WILL CONSIST OF CHANNELS THAT NO LONGER EXIST. EXPECT STATIC DAMAGE TO ROOFING AND SLEEP.',
+    action:'DO NOT TUNE TO ANY CHANNEL THAT HAILS THROUGH YOUR ROOF. SHELTER IN PLACE.'}}
+];
+const CRAWL_FILL=['DO NOT ADJUST YOUR SET','THIS BROADCAST IS MOSTLY ACCURATE','REMAIN CALM AND CARRY AN UMBRELLA',
+  'LOCALIZED ANOMALIES ARE NOT COVERED BY INSURANCE','THE SKY IS A SUGGESTION','STAY WEIRD',
+  'CH84 IS NOT RESPONSIBLE FOR WHAT YOU SEE OUTSIDE','COUNTING THE SIDES IS PROVOCATION'];
+
+function condText(c){
+  if(c===0)return'CLEAR';if(c===1)return'MOSTLY CLEAR';if(c===2)return'PARTLY CLOUDY';if(c===3)return'OVERCAST';
+  if(c===45||c===48)return'FOG';if(c>=51&&c<=57)return'DRIZZLE';if(c===61)return'LIGHT RAIN';if(c===63)return'RAIN';
+  if(c===65)return'HEAVY RAIN';if(c===66||c===67)return'FREEZING RAIN';if(c===71)return'LIGHT SNOW';if(c===73)return'SNOW';
+  if(c===75)return'HEAVY SNOW';if(c===77)return'SNOW GRAINS';if(c>=80&&c<=82)return'RAIN SHOWERS';
+  if(c===85||c===86)return'SNOW SHOWERS';if(c===95)return'THUNDERSTORM';if(c===96||c===99)return'SEVERE THUNDERSTORM';return'UNKNOWN';}
+function condIcon(c){
+  if(c===0)return ICONS.sun;if(c===1||c===2)return ICONS.partly;if(c===3)return ICONS.cloud;
+  if(c===45||c===48)return ICONS.fog;if(c>=51&&c<=57)return ICONS.drizzle;if(c>=61&&c<=67)return ICONS.rain;
+  if(c>=71&&c<=77)return ICONS.snow;if(c>=80&&c<=82)return ICONS.rain;if(c===85||c===86)return ICONS.snow;
+  if(c===96||c===99)return ICONS.hail;if(c>=95)return ICONS.storm;return ICONS.cloud;}
+
+/* ================= HELPERS ================= */
+function localDate(s){const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+const fmtDate=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase();
+const c2f=c=>Math.round(c*9/5+32),k2m=k=>Math.round(k*.621371),mm2in=m=>m/25.4;
+const tempStr=c=>state.unit==='F'?c2f(c)+'&deg;':Math.round(c)+'&deg;';
+const windStr=k=>state.unit==='F'?'WIND '+k2m(k)+' MPH':'WIND '+Math.round(k)+' KM/H';
+function tzAbbr(d){try{const p=new Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(d).find(x=>x.type==='timeZoneName');return p?p.value:'LOC';}catch(e){return'LOC';}}
+function nwsTime(d){const h=d.getHours(),ap=h>=12?'PM':'AM',h12=h%12===0?12:h%12;
+  return pad(h12)+':'+pad(d.getMinutes())+' '+ap+' '+tzAbbr(d)+' '+d.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase()+
+    ' '+d.toLocaleDateString('en-US',{month:'short'}).toUpperCase()+' '+d.getDate()+' '+d.getFullYear();}
+function julian(d){const s=Date.UTC(d.getUTCFullYear(),0,0);
+  return String(Math.floor((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-s)/86400000)).padStart(3,'0');}
+function fipsFor(lat,lon){const h=Math.abs(Math.round(lat*1000)*31+Math.round(lon*1000)*17);
+  return '0'+pad(1+h%56)+String(1+h%999).padStart(3,'0');}
+function tttt(m){const q=Math.max(1,Math.round(m/15));return pad(Math.floor(q/4))+pad((q%4)*15);}
+async function fetchJSON(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+
+/* ================= SEVERITY ================= */
+function assessReal(d){
+  const g=d.gust,c=d.code;
+  if(c===99||(c===95&&g>=100))return{sev:4,code:'TOR',name:'TORNADO WARNING',mins:45,icon:'hail',
+    hazard:'RADAR INDICATED ROTATION. DESTRUCTIVE WINDS IN EXCESS OF '+k2m(Math.max(g,120))+' MPH.',
+    impact:'MOBILE HOMES WILL BE OVERTURNED. ROOFS, WINDOWS AND VEHICLES WILL BE DAMAGED. FLYING DEBRIS WILL BE DEADLY.',
+    action:'MOVE TO AN INTERIOR ROOM ON THE LOWEST FLOOR OF A STURDY BUILDING. PUT SOMETHING OVER YOUR HEAD.'};
+  if(c===96||c===99||(c===95&&g>=88))return{sev:3,code:'SVR',name:'SEVERE THUNDERSTORM WARNING',mins:60,icon:'hail',
+    hazard:k2m(Math.max(g,95))+' MPH WIND GUSTS AND '+(g>=110?'BASEBALL':'QUARTER')+' SIZE HAIL.',
+    impact:'HAIL DAMAGE TO VEHICLES IS EXPECTED. WIND DAMAGE TO ROOFS, SIDING AND TREES WILL OCCUR.',
+    action:'FOR YOUR PROTECTION MOVE TO AN INTERIOR ROOM ON THE LOWEST FLOOR OF A BUILDING.'};
+  if((c===65||c===82)&&d.precip>=35)return{sev:3,code:'FFW',name:'FLASH FLOOD WARNING',mins:120,icon:'rain',
+    hazard:'RADAR INDICATED RAINFALL OF '+mm2in(d.precip).toFixed(1)+' TO '+(mm2in(d.precip)+.8).toFixed(1)+' INCHES IN UNDER TWO HOURS.',
+    impact:'FLOODING OF SMALL CREEKS, STREETS, UNDERPASSES AND THE PARKING LOT YOU ALWAYS USE.',
+    action:'TURN AROUND, DO NOT DROWN. MOST FLOOD DEATHS OCCUR IN VEHICLES.'};
+  if((c===75||c===86)&&d.precip>=12)return{sev:3,code:'WSW',name:'WINTER STORM WARNING',mins:240,icon:'snow',
+    hazard:'HEAVY SNOW ACCUMULATIONS OF '+Math.round(mm2in(d.precip)*8)+' TO '+Math.round(mm2in(d.precip)*12)+' INCHES.',
+    impact:'TRAVEL COULD BE VERY DIFFICULT TO IMPOSSIBLE. BLOWING SNOW WILL REDUCE VISIBILITY TO A QUARTER MILE.',
+    action:'SLOW DOWN. DELAY YOUR TRIP. THE MEETING COULD HAVE BEEN AN EMAIL ANYWAY.'};
+  if(g>=88)return{sev:3,code:'HWW',name:'HIGH WIND WARNING',mins:180,icon:'wind',
+    hazard:'SUSTAINED WINDS WITH GUSTS TO '+k2m(g)+' MPH.',
+    impact:'DOWNED TREES AND POWER LINES. LOOSE OUTDOOR FURNITURE WILL BECOME AIRBORNE.',
+    action:'SECURE LOOSE OUTDOOR OBJECTS. AVOID BEING UNDER TREES OR ANYTHING YOU HAVE NOT BOLTED DOWN.'};
+  if(d.hi>=38)return{sev:3,code:'EHW',name:'EXCESSIVE HEAT WARNING',mins:360,icon:'heat',
+    hazard:'HEAT INDEX VALUES UP TO '+c2f(d.hi+3)+' DEGREES.',
+    impact:'HEAT STROKE IS LIKELY WITH PROLONGED EXPOSURE. YOUR APARTMENT WILL NOT COOL DOWN OVERNIGHT.',
+    action:'DRINK WATER BEFORE YOU ARE THIRSTY. CHECK ON SOMEONE. THE FAN IS NOT ENOUGH.'};
+  if(d.lo<=-20)return{sev:3,code:'ECW',name:'EXTREME COLD WARNING',mins:360,icon:'cold',
+    hazard:'WIND CHILL VALUES AS LOW AS '+c2f(d.lo-6)+' DEGREES.',
+    impact:'FROSTBITE ON EXPOSED SKIN IN UNDER TEN MINUTES. PIPES WILL BURST WHILE YOU ARE OUT.',
+    action:'COVER ALL EXPOSED SKIN. THE THIRD SWEATER IS NOW MANDATORY.'};
+  if(c===95)return{sev:3,code:'SVR',name:'SEVERE THUNDERSTORM WARNING',mins:45,icon:'storm',
+    hazard:'FREQUENT LIGHTNING AND '+k2m(Math.max(g,60))+' MPH WIND GUSTS.',
+    impact:'SMALL TREE LIMBS WILL COME DOWN. POWER MAY FLICKER DURING SOMETHING IMPORTANT.',
+    action:'WHEN THUNDER ROARS, GO INDOORS. THAT INCLUDES THE PORCH. THE PORCH IS OUTDOORS.'};
+  if(c===45||c===48)return{sev:2,name:'DENSE FOG ADVISORY',mins:120};
+  if(c===65||c===75||c===82||c===86)return{sev:2,name:'HEAVY PRECIPITATION ADVISORY',mins:120};
+  return{sev:1,name:'',mins:0};
+}
+
+/* ================= MODEL / RENDER ================= */
+function buildModel(place,w,sim){
+  const n=Math.floor(Math.random()*3),slots=shuffle([0,1,2]).slice(0,n),evs=shuffle(EVENTS).slice(0,n),jk=shuffle(INSULTS);
+  const days=[];let e=0,j=0;
+  for(let i=0;i<3;i++){
+    const dt=localDate(w.daily.time[i]);
+    const label=i===0?'TODAY':i===1?'TOMORROW':dt.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase();
+    const base={label,date:fmtDate(dt),dateObj:dt};
+    if(slots.includes(i)){const ev=evs[e++];days.push(Object.assign(base,{kind:'anom',ev,sev:ev.eas.sev}));}
+    else{
+      const d={code:w.daily.weather_code[i],hi:w.daily.temperature_2m_max[i],lo:w.daily.temperature_2m_min[i],
+        wind:w.daily.wind_speed_10m_max[i],gust:w.daily.wind_gusts_10m_max?w.daily.wind_gusts_10m_max[i]:w.daily.wind_speed_10m_max[i]*1.5,
+        precip:w.daily.precipitation_sum?w.daily.precipitation_sum[i]:0};
+      const a=assessReal(d);
+      days.push(Object.assign(base,{kind:'normal'},d,{judge:jk[j++%jk.length],assess:a,sev:a.sev}));
+    }
+  }
+  return{place,days,nowC:w.current?w.current.temperature_2m:null,sim,lat:place.latitude,lon:place.longitude};
+}
+function render(){
+  const m=state.model;if(!m)return;
+  const loc=[m.place.name,m.place.admin1,m.place.country].filter(Boolean).join(', ').toUpperCase();
+  const sub=$('subline');sub.classList.remove('err');
+  sub.innerHTML='FOR: '+loc+(m.sim?' <span class="sim">[SIMULATED FEED - SIGNAL DEGRADED]</span>':'');
+  $('tempPlace').textContent=m.place.name?m.place.name.toUpperCase():'UNKNOWN';
+  $('tempVal').innerHTML=m.nowC==null?'--':tempStr(m.nowC);
+  for(let i=0;i<3;i++){
+    const d=m.days[i],col=$('day'+i),bg=$('badge'+i);
+    col.classList.toggle('anom',d.kind==='anom');
+    col.classList.toggle('warn',d.kind==='normal'&&d.sev>=3);
+    $('name'+i).textContent=d.label;$('date'+i).textContent=d.date;
+    if(d.kind==='normal'){
+      bg.textContent=d.sev>=3?'WARNING':'ADVISORY';
+      $('icon'+i).innerHTML=(d.sev>=3&&d.assess.icon)?ICONS[d.assess.icon]:condIcon(d.code);
+      $('temps'+i).innerHTML='<span>'+tempStr(d.hi)+'</span><span class="lo">'+tempStr(d.lo)+'</span>';
+      $('tlabels'+i).style.display='flex';
+      $('cond'+i).textContent=d.sev>=3?d.assess.name:condText(d.code);
+      $('wind'+i).textContent=windStr(d.wind)+' / GUST '+k2m(d.gust);
+      $('judge'+i).textContent=d.judge;
+    }else{
+      bg.textContent='ADVISORY';
+      $('icon'+i).innerHTML=ICONS[d.ev.icon];
+      $('temps'+i).innerHTML='<span class="word">'+d.ev.temp+'</span>';
+      $('tlabels'+i).style.display='none';
+      $('cond'+i).textContent=d.ev.status;$('wind'+i).textContent=d.ev.wind;$('judge'+i).textContent=d.ev.judge;
+    }
+  }
+  buildCrawl();
+}
+function buildCrawl(){
+  if(state.easActive&&state.alert){
+    const a=state.alert;
+    setCrawl('EAS ALERT '+a.name+' /// '+a.office+' /// '+a.headline+' /// '+a.detail+
+      ' /// EFFECTIVE UNTIL FURTHER NOTICE /// STAY TUNED TO CH84 ///');
+    return;
+  }
+  const m=state.model;if(!m)return;
+  const loc=[m.place.name,m.place.admin1].filter(Boolean).join(', ').toUpperCase();
+  let t='3-DAY OUTLOOK FOR '+loc+' +++';
+  const d0=m.days[0];
+  t+=' TODAY: '+(d0.kind==='normal'?condText(d0.code)+' HIGH '+tempStr(d0.hi):d0.ev.status)+' +++';
+  m.days.forEach(d=>{if(d.kind==='anom')t+=' ADVISORY '+d.label+': '+d.ev.status+' +++';
+    else if(d.sev>=3)t+=' '+d.assess.name+' '+d.label+' +++';});
+  t+=' '+pick(CRAWL_FILL)+' +++ '+pick(INSULTS)+' +++ CH84 +++';
+  setCrawl(t);
+}
+function setCrawl(text){
+  const t=' +++ '+text,tr=$('crawlTrack');
+  tr.innerHTML='<span></span><span></span>';
+  tr.children[0].textContent=t;tr.children[1].textContent=t;
+  tr.style.animationDuration=Math.max(20,t.length*.22)+'s';
+}
+
+/* ================= ALERT TONE ENGINE ================= */
+const A={ctx:null,out:null,
+  init(){
+    if(this.ctx)return true;
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    try{this.ctx=new AC();}catch(e){return false;}
+    this.out=this.ctx.createGain();
+    this.out.gain.value=state.muted?0:1;
+    this.out.connect(this.ctx.destination);
+    return true;
+  },
+  kick(){if(this.ctx&&this.ctx.state!=='running')this.ctx.resume().catch(()=>{});},
+  setMuted(m){if(this.out&&this.ctx)this.out.gain.setTargetAtTime(m?0:1,this.ctx.currentTime,.02);}
+};
+const TONES={nodes:[],
+  sameBuffer(text){
+    const sr=A.ctx.sampleRate,bytes=[];
+    for(let i=0;i<16;i++)bytes.push(0xAB);
+    for(let i=0;i<text.length;i++)bytes.push(text.charCodeAt(i)&0xFF);
+    const n=Math.round(sr/520.83),buf=A.ctx.createBuffer(1,bytes.length*8*n+Math.floor(sr*.04),sr),d=buf.getChannelData(0);
+    let idx=0,ph=0;
+    for(const b of bytes)for(let bit=0;bit<8;bit++){
+      const f=((b>>bit)&1)?2083.3:1562.5;
+      for(let i=0;i<n;i++,idx++){ph+=2*Math.PI*f/sr;d[idx]=Math.sin(ph)*.27;}
+    }
+    return buf;
+  },
+  burst(buf,at){
+    const s=A.ctx.createBufferSource();s.buffer=buf;
+    const g=A.ctx.createGain();
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(1,at+.008);
+    g.gain.setValueAtTime(1,at+buf.duration-.02);g.gain.linearRampToValueAtTime(0,at+buf.duration);
+    s.connect(g);g.connect(A.out);s.start(at);s.stop(at+buf.duration+.02);
+    s.onended=()=>{try{s.disconnect();g.disconnect();}catch(e){}};
+    this.nodes.push(s);
+  },
+  attention(at,dur){
+    const g=A.ctx.createGain();
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.19,at+.04);
+    g.gain.setValueAtTime(.19,at+dur-.06);g.gain.linearRampToValueAtTime(0,at+dur);
+    g.connect(A.out);
+    [853,960].forEach(f=>{const o=A.ctx.createOscillator();o.type='sine';o.frequency.value=f;
+      o.connect(g);o.start(at);o.stop(at+dur+.03);
+      o.onended=()=>{try{o.disconnect();}catch(e){}};this.nodes.push(o);});
+  },
+  stopAll(){this.nodes.forEach(n=>{try{n.stop();}catch(e){}});this.nodes=[];}
+};
+const V={queue:[],idx:0,active:false,timer:null,done:null,
+  pickVoice(){
+    if(!('speechSynthesis'in window))return null;
+    const vs=window.speechSynthesis.getVoices();if(!vs.length)return null;
+    const score=v=>{let s=0;const n=(v.name||'').toLowerCase(),l=(v.lang||'').toLowerCase();
+      if(l.startsWith('en-us'))s+=40;else if(l.startsWith('en'))s+=18;
+      if(/david|mark|george|james|daniel|alex|fred|arthur|male/.test(n))s+=26;
+      if(/microsoft/.test(n))s+=14;if(/google us english/.test(n))s+=12;
+      if(/female|zira|samantha|victoria|karen|tessa/.test(n))s-=14;return s;};
+    return vs.slice().sort((a,b)=>score(b)-score(a))[0]||null;
+  },
+  speak(phr,onDone){
+    this.stop();this.queue=phr;this.idx=0;this.active=true;this.done=onDone;
+    if(state.muted||!('speechSynthesis'in window)){this.silent();return;}
+    try{window.speechSynthesis.cancel();}catch(e){}
+    this.next();
+  },
+  silent(){
+    const total=this.queue.join(' ').length*46;
+    this.timer=setTimeout(()=>{this.active=false;if(this.done)this.done();},Math.max(7000,total));
+    state.timers.push(this.timer);
+  },
+  next(){
+    if(!this.active)return;
+    if(this.idx>=this.queue.length){this.active=false;if(this.done)this.done();return;}
+    const txt=this.queue[this.idx++];
+    let advanced=false;
+    const go=()=>{if(advanced||!this.active)return;advanced=true;
+      this.timer=setTimeout(()=>this.next(),220);state.timers.push(this.timer);};
+    if(state.muted||!('speechSynthesis'in window)){
+      this.timer=setTimeout(go,Math.max(1200,txt.length*46));state.timers.push(this.timer);return;}
+    try{
+      const u=new SpeechSynthesisUtterance(txt);
+      const v=this.pickVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-US';
+      u.rate=.84;u.pitch=.32;u.volume=1;
+      u.onend=go;u.onerror=go;
+      window.speechSynthesis.speak(u);
+      this.timer=setTimeout(go,Math.max(3500,txt.length*105));state.timers.push(this.timer);
+    }catch(e){this.timer=setTimeout(go,Math.max(1200,txt.length*46));state.timers.push(this.timer);}
+  },
+  stop(){this.active=false;if(this.timer)clearTimeout(this.timer);this.timer=null;
+    if('speechSynthesis'in window){try{window.speechSynthesis.cancel();}catch(e){}}}
+};
+function phrases(t){return t.replace(/\.\s+/g,'.|').split('|').map(s=>s.trim()).filter(Boolean);}
+function clearSeq(){
+  state.timers.forEach(clearTimeout);state.timers=[];
+  state.intervals.forEach(clearInterval);state.intervals=[];
+  TONES.stopAll();V.stop();
+}
+function later(fn,ms){const id=setTimeout(fn,ms);state.timers.push(id);return id;}
+function playEAS(a){
+  clearSeq();
+  const can=A.init();
+  if(can)A.kick();
+  $('easbar').classList.toggle('cat',a.sev>=4);
+  let hdrSpan=7.4;
+  if(can){
+    const t=A.ctx.currentTime+.12,hdr=TONES.sameBuffer(a.same);
+    let cur=t;
+    for(let i=0;i<3;i++){TONES.burst(hdr,cur);cur+=hdr.duration+1.0;}
+    const att=cur+.15;hdrSpan=att-t;
+    TONES.attention(att,a.attention);
+  }
+  later(()=>{
+    state.burst=.85;
+    later(()=>{
+      V.speak(phrases(a.spokenLong),()=>{
+        if(a.sev>=4)V.speak(phrases(a.repeat),()=>eom(can));
+        else V.speak(['This has been a CH84 emergency alert.','Stay tuned to CH84 for further information.'],()=>eom(can));
+      });
+    },a.attention*1000);
+  },hdrSpan*1000);
+}
+function eom(can){
+  if(can&&A.ctx){
+    const b=TONES.sameBuffer('NNNN');let t=A.ctx.currentTime+.1;
+    for(let i=0;i<3;i++){TONES.burst(b,t);t+=b.duration+1.0;}
+  }
+  later(()=>closeEAS(),4200);
+}
+
+/* ================= ALERT BUILD ================= */
+function makeAlert(m,idx){
+  const d=m.days[idx],anom=d.kind==='anom',spec=anom?d.ev.eas:d.assess;
+  const issued=new Date(Date.now()-Math.floor(Math.random()*4+1)*60000);
+  const p=m.place,county=(p.admin2||p.admin1||p.name||'').toUpperCase(),region=(p.admin1||p.country||'').toUpperCase();
+  const us=(p.country_code||'US').toUpperCase()==='US';
+  const office=anom?(spec.org==='WXR'?'THE NATIONAL WEATHER SERVICE IN '+(p.name||'').toUpperCase()
+    :'THE CH84 BUREAU OF ATMOSPHERIC INTEGRITY, FIELD OFFICE '+(p.name||'').toUpperCase())
+    :(us?'THE NATIONAL WEATHER SERVICE IN '+(p.admin1||p.name||'').toUpperCase()
+      :'THE '+(p.country||'REGIONAL').toUpperCase()+' METEOROLOGICAL SERVICE, '+(p.name||'').toUpperCase());
+  const lat=m.lat!=null?m.lat:40.71,lon=m.lon!=null?m.lon:-74.01;
+  const dir=pick(['NORTHEAST','EAST','SOUTHEAST','SOUTH','SOUTHWEST','WEST','NORTHWEST','NORTH']);
+  const spd=pick([15,20,25,30,35,40]);
+  const same='ZCZC-'+spec.org+'-'+spec.code+'-'+fipsFor(lat,lon)+'+'+tttt(spec.mins)+'-'+julian(issued)+
+    pad(issued.getUTCHours())+pad(issued.getUTCMinutes())+'-'+
+    (spec.org==='WXR'?'KCH84/NWS':spec.org==='EAS'?'CH84/EAS':'CH84/CIV')+'-';
+  const area=(county&&region&&county!==region)?county+' COUNTY IN '+region:(p.name||'THE LOCAL AREA').toUpperCase()+' AND SURROUNDING AREAS';
+  const headline=spec.sev>=4?'BULLETIN - EAS ACTIVATION REQUESTED':'BULLETIN - IMMEDIATE BROADCAST REQUESTED';
+  const spokenLong=[
+    office.replace(/^THE /,'The ')+' has issued a',
+    spec.name+'.',
+    'For '+area+'.',
+    'This message is effective until further notice.',
+    'At '+issued.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+', '+(anom?'an anomaly':'a hazard')+' was located over '+
+      (p.name||'the area')+', moving '+dir.toLowerCase()+' at '+spd+' miles per hour.',
+    'Hazard. '+spec.hazard,
+    'Source. '+(anom?'CH84 field observation. Unverified.':'Radar indicated.'),
+    'Impact. '+spec.impact,
+    'Locations impacted include '+[p.name,p.admin2,p.admin1].filter(Boolean).join(', ')+'.',
+    'Precautionary and preparedness actions.',
+    spec.action,
+    'Stay tuned to CH84 for further information on this emergency.'
+  ].join(' ');
+  return{code:spec.code,org:spec.org,name:spec.name,sev:spec.sev,office,issued,same,headline,spokenLong,
+    repeat:'I repeat. '+spec.name+' for '+area+'. Hazard. '+spec.hazard+' '+spec.action,
+    place:p,attention:spec.sev>=4?6:4,anom:!!anom,test:false,
+    detail:'HAZARD: '+spec.hazard+' /// IMPACT: '+spec.impact+' /// ACTION: '+spec.action};
+}
+function makeTest(){
+  const m=state.model,now=new Date();
+  const p=m?m.place:{name:'NEW YORK',admin1:'NEW YORK',country:'UNITED STATES',country_code:'US'};
+  const lat=m&&m.lat!=null?m.lat:40.71,lon=m&&m.lon!=null?m.lon:-74.01;
+  const same='ZCZC-EAS-RWT-'+fipsFor(lat,lon)+'+0015-'+julian(now)+pad(now.getUTCHours())+pad(now.getUTCMinutes())+'-CH84/EAS-';
+  const spokenLong=['This is a test.','This is only a test.',
+    'This is a required weekly test of the Emergency Alert System conducted by station CH84.',
+    'Had this been an actual emergency, the attention signal you just heard would have been followed by information concerning a hazard in your area.',
+    'Some hazards described on CH84 are not recognized by any meteorological authority. They are still happening.',
+    'This test verifies the operation of the eight hundred fifty three hertz and nine hundred sixty hertz attention signal generator, the specific area message encoding header, and the end of message terminator.',
+    'No action is required. This concludes the required weekly test of the Emergency Alert System on CH84.'].join(' ');
+  return{code:'RWT',org:'EAS',name:'REQUIRED WEEKLY TEST',sev:2,
+    office:'CH84 BROADCAST OPERATIONS — EMERGENCY ALERT SYSTEM',issued:now,same,
+    headline:'TEST MESSAGE - NOT AN ACTUAL EMERGENCY',spokenLong,
+    repeat:'This has been a test. No action is required.',
+    place:p,attention:4,anom:false,test:true,
+    detail:'REQUIRED WEEKLY TEST /// NO ACTION REQUIRED /// VERIFIES ATTENTION GENERATOR, SAME HEADER AND EOM TERMINATOR'};
+}
+
+/* ================= EAS UI ================= */
+function openEAS(a){
+  state.closeToken++;
+  state.alert=a;state.lastAlert=a;state.easActive=true;
+  $('lastBtn').disabled=false;
+  $('easbar').classList.remove('out');$('easScrim').classList.remove('out');
+  $('easbar').classList.add('on');$('easScrim').classList.add('on');$('easEnd').classList.add('on');
+  $('crawl').classList.add('alert');$('crawlTag').textContent='EAS ACTIVE';
+  $('easbar').classList.toggle('cat',a.sev>=4);
+  const text=('EAS ALERT, '+nwsTime(a.issued)+', EFFECTIVE UNTIL FURTHER NOTICE'+'   ***   ').repeat(3);
+  const tr=$('easTrack');
+  tr.innerHTML='<span></span><span></span>';
+  tr.children[0].textContent=text;tr.children[1].textContent=text;
+  tr.style.animation='none';void tr.offsetWidth;
+  const w=tr.children[0].getBoundingClientRect().width||text.length*24;
+  tr.style.animation='crawl '+Math.max(24,w/128)+'s linear infinite';
+  state.burst=1;
+  buildCrawl();
+  playEAS(a);
+}
+function closeEAS(){
+  const token=++state.closeToken;
+  clearSeq();state.easActive=false;
+  $('easbar').classList.add('out');$('easScrim').classList.add('out');
+  $('easEnd').classList.remove('on');
+  $('crawl').classList.remove('alert');$('crawlTag').textContent='CH84 ALERT';
+  buildCrawl();
+  setTimeout(()=>{
+    if(token!==state.closeToken)return;
+    $('easbar').classList.remove('on','out');
+    $('easScrim').classList.remove('on','out');
+  },430);
+}
+function maybeAlert(){
+  const m=state.model;if(!m)return;
+  const d0=m.days[0];
+  const sig=[m.place.name,d0.kind==='anom'?d0.ev.status:d0.code+'/'+Math.round(d0.gust)].join('~');
+  if(sig===state.alertSig)return;
+  state.alertSig=sig;
+  if(d0.sev>=3)openEAS(makeAlert(m,0));
+  else if(state.easActive)closeEAS();
+}
+
+/* ================= TUNING ================= */
+function fallbackWeather(){
+  const codes=[95,61,3],hi=[31,14,20],lo=[22,7,11],w=[38,26,12],g=[104,44,20],pr=[42,18,0],t=[];
+  const n=new Date();
+  for(let i=0;i<3;i++){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i);
+    t.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));}
+  return{current:{temperature_2m:29,weather_code:95},
+    daily:{time:t,weather_code:codes,temperature_2m_max:hi,temperature_2m_min:lo,
+      wind_speed_10m_max:w,wind_gusts_10m_max:g,precipitation_sum:pr}};
+}
+function flashError(msg){
+  const s=$('subline');s.classList.add('err');s.textContent=msg;state.burst=1;
+  setTimeout(()=>{if(state.model)render();else s.textContent='ACQUIRING SIGNAL ...';},3500);
+}
+async function tune(city){
+  const q=(city!=null?city:$('cityInput').value).trim();
+  if(!q){flashError('ENTER A LOCATION. CH84 IS NOT PSYCHIC.');return;}
+  const id=++state.req,t0=performance.now();
+  $('tuning').classList.add('on');state.burst=1;
+  try{
+    const g=await fetchJSON('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=1&language=en&format=json');
+    if(id!==state.req)return;
+    if(!g.results||!g.results.length){flashError('NO SIGNAL FOR "'+q.toUpperCase()+'". TRY A CITY THAT EXISTS.');return;}
+    const p=g.results[0];
+    const w=await fetchJSON('https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+
+      '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,'+
+      'wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum&timezone=auto&forecast_days=3');
+    if(id!==state.req)return;
+    state.model=buildModel(p,w,false);render();maybeAlert();
+  }catch(e){
+    if(id!==state.req)return;
+    const p={name:q.toUpperCase(),admin1:'',country:'',country_code:'US',latitude:40.71,longitude:-74.01};
+    state.model=buildModel(p,fallbackWeather(),true);render();maybeAlert();
+  }finally{
+    if(id===state.req){
+      const wait=Math.max(0,550-(performance.now()-t0));
+      setTimeout(()=>{if(id===state.req)$('tuning').classList.remove('on');},wait);
+    }
+  }
+}
+
+/* ================= VISUALS ================= */
+const sky=$('sky'),sx=sky.getContext('2d');
+const nc=$('noise'),nx=nc.getContext('2d');
+let DPR=1,W=0,H=0;
+const shapes=Array.from({length:7},(_,i)=>({
+  x:Math.random(),y:.1+Math.random()*.72,n:4+i,r:15+i*8,
+  sp:.02+Math.random()*.05,ph:Math.random()*6.28,hue:196+i*20}));
+function sizeAll(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=innerWidth;H=innerHeight;
+  sky.width=Math.floor(W*DPR);sky.height=Math.floor(H*DPR);
+  sx.setTransform(DPR,0,0,DPR,0,0);
+  nc.width=Math.max(2,Math.ceil(W/3));nc.height=Math.max(2,Math.ceil(H/3));
+}
+function drawSky(t){
+  sx.clearRect(0,0,W,H);
+  const glow=sx.createLinearGradient(0,H*.6,0,H);
+  glow.addColorStop(0,'rgba(255,122,26,0)');
+  glow.addColorStop(1,'rgba(255,122,26,.11)');
+  sx.fillStyle=glow;sx.fillRect(0,H*.6,W,H*.4);
+  sx.strokeStyle='rgba(127,178,232,.055)';sx.lineWidth=1;
+  for(let i=1;i<9;i++){
+    const y=H*.66+Math.pow(i/9,2.1)*H*.34;
+    sx.beginPath();sx.moveTo(0,y);sx.lineTo(W,y);sx.stroke();
+  }
+  shapes.forEach((s,i)=>{
+    const x=((s.x+t*s.sp*.06)%1.2-.1)*W;
+    const y=s.y*H+Math.sin(t*.22+s.ph)*16;
+    sx.save();sx.translate(x,y);sx.rotate(t*.09*(i%2?1:-1)+s.ph);
+    sx.beginPath();
+    for(let k=0;k<s.n;k++){const a=k/s.n*Math.PI*2;
+      k?sx.lineTo(Math.cos(a)*s.r,Math.sin(a)*s.r):sx.moveTo(Math.cos(a)*s.r,Math.sin(a)*s.r);}
+    sx.closePath();sx.lineWidth=1.5;
+    sx.strokeStyle='hsla('+s.hue+',62%,72%,.13)';sx.stroke();
+    sx.restore();
+  });
+}
+function drawNoise(){
+  const img=nx.createImageData(nc.width,nc.height),b=new Uint32Array(img.data.buffer);
+  for(let i=0;i<b.length;i++){const v=(Math.random()*255)|0;b[i]=0xff000000|(v<<16)|(v<<8)|v;}
+  nx.putImageData(img,0,0);
+}
+let lastN=0;
+function loop(ts){
+  drawSky(ts/1000);
+  if(ts-lastN>70){lastN=ts;drawNoise();
+    state.burst=Math.max(0,state.burst-.06);
+    nc.style.opacity=(.085+state.burst*.4).toFixed(3);}
+  requestAnimationFrame(loop);
+}
+if(!RM)(function glitch(){setTimeout(()=>{const s=$('screen');s.classList.add('glitch');
+  setTimeout(()=>s.classList.remove('glitch'),150);glitch();},4500+Math.random()*5000);})();
+function tick(){$('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});}
+setInterval(tick,1000);tick();
+
+/* ================= AUDIO PUSH ================= */
+function push(){A.init();A.kick();}
+['pointerdown','pointermove','mousemove','mousedown','touchstart','keydown','wheel','scroll','focus','click']
+  .forEach(ev=>window.addEventListener(ev,push,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)push();});
+window.addEventListener('pageshow',push);
+
+/* ================= WIRING ================= */
+$('tuneBtn').addEventListener('click',()=>tune());
+$('rescanBtn').addEventListener('click',()=>tune(state.model?state.model.place.name:$('cityInput').value));
+$('cityInput').addEventListener('keydown',e=>{if(e.key==='Enter')tune();});
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{
+  $('cityInput').value=b.dataset.city;tune(b.dataset.city);}));
+$('unitBtn').addEventListener('click',()=>{state.unit=state.unit==='F'?'C':'F';
+  $('unitBtn').innerHTML=state.unit==='F'?'&deg;F':'&deg;C';render();});
+$('muteBtn').addEventListener('click',()=>{
+  state.muted=!state.muted;
+  const b=$('muteBtn');
+  b.textContent='ALERT AUDIO: '+(state.muted?'OFF':'ON');
+  b.classList.toggle('off',state.muted);
+  b.classList.toggle('onair',!state.muted);
+  A.init();A.setMuted(state.muted);
+  if(state.muted)V.stop();
+});
+$('testBtn').addEventListener('click',()=>openEAS(makeTest()));
+$('lastBtn').addEventListener('click',()=>{if(state.lastAlert)openEAS(state.lastAlert);});
+$('easAck').addEventListener('click',closeEAS);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.easActive)closeEAS();});
+if('speechSynthesis'in window){try{window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener('voiceschanged',()=>{try{window.speechSynthesis.getVoices();}catch(e){}});}catch(e){}}
+addEventListener('resize',sizeAll);
+
+/* ================= BOOT ================= */
+sizeAll();
+requestAnimationFrame(loop);
+A.init();A.kick();
+[80,300,900,2000].forEach(ms=>setTimeout(push,ms));
+tune('NEW YORK');
+</script>
+</body>
+</html>
